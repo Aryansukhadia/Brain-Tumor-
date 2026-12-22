@@ -1,51 +1,53 @@
-# Brain Tumor Segmentation Model with UNet  
+# 3D Brain Tumor Segmentation
 
-This repository implements a brain tumor segmentation model using the UNet architecture. The model is designed to detect and segment tumor regions from MRI scans.  
+Segments brain tumors in 3D MRI scans from the **BraTS 2024** glioma dataset, using a U-Net with KAN-inspired blocks in TensorFlow/Keras.
 
-## Dataset  
+## Model
 
-The dataset can be downloaded from [Synapse](https://www.synapse.org/). It includes:  
-- Ground Truth Segmentation File  
-- T2F (T2-Flair)  
-- T1C (T1-Weighted with Contrast)  
-- T1N (T1-Weighted without Contrast)  
-- T2W (T2-Weighted)  
+- **Input:** 128 × 128 × 128 volumes with 3 channels (T2-FLAIR, T1 with contrast, T2-weighted)
+- **Output:** 4 classes per voxel
+- **Architecture:** 3D U-Net in which some convolution stages are replaced by blocks inspired by Kolmogorov–Arnold Networks. The blocks use dense layers with normalization, not learnable spline functions.
+- **Loss:** Dice loss combined with categorical focal loss
+- **Metrics:** accuracy and IoU
+- **Training:** Adam, learning rate 0.0001, batch size 4, 100 epochs
 
-## Steps to Use  
+Trained weights and scores are not included in this repository.
 
-### 1. Download the Dataset  
-- Obtain the dataset from Synapse and verify the required files are included.  
+## Files
 
-### 2. Prepare the Data  
-- Update file paths in the code to align with your system.  
-- Run `data_init.ipynb` to:  
-  - Visualize brain tumor images.  
-  - Save masks and combined MRI files.  
-  - Output folders:  
-    - `NPYcombined`  
-    - `NPYmasked`  
+| File | Purpose |
+|---|---|
+| `Download.py` | Downloads the dataset from Synapse |
+| `DATA.ipynb` | Scales, combines, crops and saves the scans as `.npy` files |
+| `NP.ipynb` | Views the processed scans and masks |
+| `main.ipynb` | Defines, trains and evaluates the model |
+| `unet_model.py` | Standalone draft of the model. `main.ipynb` uses its own version. |
 
-### 3. View Processed Data  
-- Use `NPYviewer.ipynb` to inspect combined and masked NPY files.  
+## Setup
 
-### 4. Train the Model  
-- Execute `main.ipynb` to train the UNet model and evaluate predictions.  
+```bash
+git clone https://github.com/Aryansukhadia/Brain-Tumor-.git
+cd Brain-Tumor-
+pip install -r requirements.txt
+pip install synapseclient notebook
+```
 
-### Optional: Automate Dataset Download  
-- Use `downloader.py` to download the BRATS dataset:  
-  1. Log in to [Synapse.org](https://www.synapse.org/).  
-  2. Generate an authToken and add it to `downloader.py`.  
-  3. Run the script to fetch the dataset.  
+Training on 3D volumes needs a GPU with plenty of memory.
 
-## Repository Structure  
+## Steps
 
-- `data_init.ipynb`: Prepares and visualizes the data.  
-- `NPYviewer.ipynb`: Views processed combined and masked NPY files.  
-- `main.ipynb`: Trains the model and generates predictions.  
-- `downloader.py`: Script to download the dataset from Synapse.org.  
+1. **Get the data.** Create a [Synapse](https://www.synapse.org/) account, request access to BraTS 2024 and create an access token. Paste it into `Download.py` on your computer and run the script. Do not commit the token.
+2. **Update the paths.** The notebooks contain absolute paths from the original computers.
+3. **Prepare the data** with `DATA.ipynb`. It shows the steps for one example scan, so repeat them for each scan you want to train on. `main.ipynb` expects one-hot encoded masks with 4 classes, in these folders:
 
-## Installation  
+   ```
+   NPYcombined/        Training images
+   NPYmask/            Training masks
+   Validation/image/   Validation images
+   Validation/mask/    Validation masks
+   ```
 
-Install dependencies using:  
-```bash  
-pip install -r requirements.txt  
+4. **Check the result** with `NP.ipynb`.
+5. **Train and evaluate** with `main.ipynb`. Training saves `brats_2.h5`, while the evaluation cells load `brats_1.h5`, so change the file name to match your model.
+
+This is a student project and is not for medical use.
